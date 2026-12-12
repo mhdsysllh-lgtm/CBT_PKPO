@@ -1,0 +1,2 @@
+import {db} from '../../../lib/db';
+export async function POST(req){try{const {password}=await req.json();if(!process.env.ADMIN_PASSWORD||password!==process.env.ADMIN_PASSWORD)return Response.json({error:'Akses ditolak.'},{status:401});const {data,error}=await db().from('participants').select('code,name,unit,started_at,finished_at,score').order('started_at',{ascending:false});if(error)throw error;return Response.json({rows:data});}catch{return Response.json({error:'Tidak dapat mengambil data.'},{status:500})}}
