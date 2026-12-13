@@ -1,2 +1,8 @@
-import {db} from '../../../lib/db';import {questions} from '../../../lib/questions';
-export async function POST(req){try{const {code}=await req.json();const client=db();const {data:p}=await client.from('participants').select('*').eq('code',code).single();if(!p?.started_at)return Response.json({error:'Kode tidak valid.'},{status:403});if(p.finished_at)return Response.json({score:p.score});const score=questions.reduce((s,q)=>s+(p.answers?.[q.id]===q.correct?q.points:0),0);const {error}=await client.from('participants').update({score,finished_at:new Date().toISOString()}).eq('code',code).is('finished_at',null);if(error)throw error;return Response.json({score});}catch{return Response.json({error:'Gagal menyelesaikan ujian.'},{status:500})}}
+import {db} from '../../../lib/db';
+import {finalizeParticipant} from '../../../lib/finalize';
+export async function POST(req){try{
+ const {code}=await req.json();
+ if(typeof code!=='string'||!/^[A-Za-z0-9-]{4,40}$/.test(code))return Response.json({error:'Kode tidak valid.'},{status:400});
+ const result=await finalizeParticipant(db(),code);
+ return Response.json(result);
+ }catch(e){console.error('finish error',e);return Response.json({error:'Gagal menyelesaikan ujian.'},{status:500})}}
